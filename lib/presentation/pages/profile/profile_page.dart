@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/error/error_message.dart';
@@ -101,7 +102,15 @@ class ProfilePage extends ConsumerWidget {
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: _BotStatusCard(),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: const Icon(Icons.psychology_outlined),
+                title: const Text('AI 記得的你'),
+                subtitle: const Text('每次聊天都會帶給 AI，可以自己修改'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.go('/me/memory'),
+              ),
+              const SizedBox(height: 8),
               _SectionLabel('設定'),
               SwitchListTile(
                 secondary: const Icon(Icons.science_outlined),

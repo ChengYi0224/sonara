@@ -6,6 +6,7 @@ import '../../data/models/auth_request_model.dart';
 import '../../data/models/contact_model.dart';
 import '../../data/models/event_model.dart';
 import '../../data/models/follower_model.dart';
+import '../../data/models/memory_profile_model.dart';
 import '../../data/models/message_model.dart';
 import '../../data/models/status_model.dart';
 import '../../data/models/token_model.dart';
@@ -87,4 +88,11 @@ abstract class ApiClient {
   /// 後端在背景掃描，進度與結果從 [getFollowerOverview] 的 scanning、scan_error 看。
   @POST('/followers/snapshot')
   Future<void> startFollowerScan();
+
+  // ─── AI 記得的你 ─────────────────────────────────────
+  @GET('/profile')
+  Future<MemoryProfileModel> getMemoryProfile();
+
+  @PUT('/profile')
+  Future<MemoryProfileModel> updateMemoryProfile(@Body() MemoryProfileUpdateRequest request);
 }
