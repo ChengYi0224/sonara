@@ -9,9 +9,9 @@ class ChatRepository implements IChatRepository {
   const ChatRepository({required this.apiClient});
 
   @override
-  Future<ChatReply> send(String message, {int? contactId}) async {
+  Future<ChatReply> send(String message, {int? contactId, bool aboutSelf = false}) async {
     final model = await apiClient.chat(
-      ChatRequestModel(message: message, contactId: contactId),
+      ChatRequestModel(message: message, contactId: contactId, aboutSelf: aboutSelf),
     );
     return model.toDomain();
   }

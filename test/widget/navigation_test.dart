@@ -73,7 +73,7 @@ class _Contacts implements IContactRepository {
 
 class _Chat implements IChatRepository {
   @override
-  Future<ChatReply> send(String message, {int? contactId}) async =>
+  Future<ChatReply> send(String message, {int? contactId, bool aboutSelf = false}) async =>
       ChatReply(reply: 'reply for $contactId', contactId: contactId);
 }
 

@@ -27,10 +27,14 @@ class ChatState {
   /// 目前討論的對象；null 代表交給後端使用「目前活躍聯絡人」。
   final Contact? contact;
 
+  /// 只聊自己，不帶任何聯絡人的資料。
+  final bool aboutSelf;
+
   const ChatState({
     this.bubbles = const [],
     this.isSending = false,
     this.contact,
+    this.aboutSelf = false,
   });
 
   ChatState copyWith({
@@ -42,6 +46,7 @@ class ChatState {
       bubbles: bubbles ?? this.bubbles,
       isSending: isSending ?? this.isSending,
       contact: contact != null ? contact() : this.contact,
+      aboutSelf: aboutSelf,
     );
   }
 }
@@ -53,11 +58,17 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
   /// 切換對象時清空對話，避免不同人的上下文混在同一串。
   void selectContact(Contact? contact) {
-    if (contact?.id == state.contact?.id) return;
+    if (!state.aboutSelf && contact?.id == state.contact?.id) return;
     state = ChatState(contact: contact);
   }
 
-  void clear() => state = ChatState(contact: state.contact);
+  /// 只聊自己。
+  void selectSelf() {
+    if (state.aboutSelf) return;
+    state = const ChatState(aboutSelf: true);
+  }
+
+  void clear() => state = ChatState(contact: state.contact, aboutSelf: state.aboutSelf);
 
   Future<void> send(String text) async {
     final message = text.trim();
@@ -72,7 +83,11 @@ class ChatNotifier extends StateNotifier<ChatState> {
     );
 
     try {
-      final reply = await _repository.send(message, contactId: state.contact?.id);
+      final reply = await _repository.send(
+        message,
+        contactId: state.contact?.id,
+        aboutSelf: state.aboutSelf,
+      );
       if (!mounted) return;
       state = state.copyWith(
         isSending: false,

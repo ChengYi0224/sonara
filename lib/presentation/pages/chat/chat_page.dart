@@ -53,7 +53,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: _ContactSelector(contact: chat.contact),
+              child: _ContactSelector(contact: chat.contact, aboutSelf: chat.aboutSelf),
             ),
           ),
         ),
@@ -62,7 +62,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         children: [
           Expanded(
             child: chat.bubbles.isEmpty
-                ? _EmptyChat(contact: chat.contact, onPick: _send)
+                ? _EmptyChat(contact: chat.contact, aboutSelf: chat.aboutSelf, onPick: _send)
                 : ListView.builder(
                     reverse: true,
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -91,8 +91,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
 class _ContactSelector extends ConsumerWidget {
   final Contact? contact;
+  final bool aboutSelf;
 
-  const _ContactSelector({required this.contact});
+  const _ContactSelector({required this.contact, required this.aboutSelf});
 
   Future<void> _pick(BuildContext context, WidgetRef ref) async {
     final picked = await showModalBottomSheet<_Pick>(
@@ -101,18 +102,30 @@ class _ContactSelector extends ConsumerWidget {
       isScrollControlled: true,
       builder: (_) => const _ContactPickerSheet(),
     );
-    if (picked != null) {
-      ref.read(chatProvider.notifier).selectContact(picked.contact);
+    if (picked == null) return;
+    final notifier = ref.read(chatProvider.notifier);
+    if (picked.aboutSelf) {
+      notifier.selectSelf();
+    } else {
+      notifier.selectContact(picked.contact);
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ActionChip(
-      avatar: contact == null
-          ? Icon(Icons.bolt_rounded, size: 18, color: context.colors.primary)
-          : Avatar(name: contact!.preferredName, size: 22),
-      label: Text(contact == null ? '聊天對象：自動（目前活躍的人）' : '正在聊：${contact!.preferredName}'),
+      avatar: aboutSelf
+          ? Icon(Icons.person_outline_rounded, size: 18, color: context.colors.primary)
+          : contact == null
+              ? Icon(Icons.bolt_rounded, size: 18, color: context.colors.primary)
+              : Avatar(name: contact!.preferredName, size: 22),
+      label: Text(
+        aboutSelf
+            ? '只聊我自己'
+            : contact == null
+                ? '聊天對象：自動（目前活躍的人）'
+                : '正在聊：${contact!.preferredName}',
+      ),
       onPressed: () => _pick(context, ref),
     );
   }
@@ -120,7 +133,8 @@ class _ContactSelector extends ConsumerWidget {
 
 class _Pick {
   final Contact? contact;
-  const _Pick(this.contact);
+  final bool aboutSelf;
+  const _Pick(this.contact, {this.aboutSelf = false});
 }
 
 class _ContactPickerSheet extends ConsumerWidget {
@@ -147,6 +161,15 @@ class _ContactPickerSheet extends ConsumerWidget {
             title: const Text('自動'),
             subtitle: const Text('使用 Bot 目前活躍的聯絡人'),
             onTap: () => Navigator.pop(context, const _Pick(null)),
+          ),
+          ListTile(
+            leading: CircleAvatar(
+              backgroundColor: context.colors.primaryContainer,
+              child: Icon(Icons.person_outline_rounded, color: context.colors.primary),
+            ),
+            title: const Text('只聊我自己'),
+            subtitle: const Text('不帶任何聯絡人的資料'),
+            onTap: () => Navigator.pop(context, const _Pick(null, aboutSelf: true)),
           ),
           const Divider(indent: 20, endIndent: 20),
           Flexible(
@@ -182,19 +205,22 @@ class _ContactPickerSheet extends ConsumerWidget {
 
 class _EmptyChat extends StatelessWidget {
   final Contact? contact;
+  final bool aboutSelf;
   final ValueChanged<String> onPick;
 
-  const _EmptyChat({required this.contact, required this.onPick});
+  const _EmptyChat({required this.contact, required this.aboutSelf, required this.onPick});
 
   @override
   Widget build(BuildContext context) {
     final who = contact?.preferredName ?? '他';
-    final prompts = [
-      '$who最近過得怎麼樣？',
-      '我們上次聊到什麼？',
-      '幫我想想怎麼回$who的訊息',
-      '$who有什麼重要的日子要記得？',
-    ];
+    final prompts = aboutSelf
+        ? ['今天晚餐吃什麼好？', '我最近有點累', '幫我想想這週末要做什麼']
+        : [
+            '$who最近過得怎麼樣？',
+            '我們上次聊到什麼？',
+            '幫我想想怎麼回$who的訊息',
+            '$who有什麼重要的日子要記得？',
+          ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
       children: [
@@ -207,7 +233,7 @@ class _EmptyChat extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'AI 會參考你們的對話記憶來回答',
+          aboutSelf ? 'AI 會參考它記得的你來回答' : 'AI 會參考你們的對話記憶來回答',
           textAlign: TextAlign.center,
           style: context.text.bodyMedium?.copyWith(color: context.sonara.muted),
         ),

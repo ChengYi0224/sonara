@@ -11,7 +11,11 @@ class ChatRequestModel {
   @JsonKey(name: 'contact_id')
   final int? contactId;
 
-  const ChatRequestModel({required this.message, this.contactId});
+  /// 只聊使用者自己，不帶任何聯絡人的資料。
+  @JsonKey(name: 'about_self', defaultValue: false)
+  final bool aboutSelf;
+
+  const ChatRequestModel({required this.message, this.contactId, this.aboutSelf = false});
 
   factory ChatRequestModel.fromJson(Map<String, dynamic> json) =>
       _$ChatRequestModelFromJson(json);
