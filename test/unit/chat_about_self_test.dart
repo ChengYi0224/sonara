@@ -16,10 +16,12 @@ class _Repo implements IChatRepository {
   final historyCalls = <({int? contactId, bool aboutSelf})>[];
   List<ChatHistoryEntry> saved = const [];
 
+  int? resolvedContactId;
+
   @override
-  Future<List<ChatHistoryEntry>> history({int? contactId, bool aboutSelf = false}) async {
+  Future<ChatHistory> history({int? contactId, bool aboutSelf = false}) async {
     historyCalls.add((contactId: contactId, aboutSelf: aboutSelf));
-    return saved;
+    return (contactId: resolvedContactId, entries: saved);
   }
 }
 
@@ -57,5 +59,16 @@ void main() {
       (ChatRole.user, '晚餐吃什麼'),
       (ChatRole.assistant, '吃不辣的'),
     ]);
+  });
+
+  test('選自動但後端沒有可聊的人時，標記成只聊自己', () async {
+    final repo = _Repo();
+    final notifier = ChatNotifier(repo, loadInitialHistory: false);
+    await notifier.loadHistory();
+    expect(notifier.state.autoIsSelf, isTrue);
+
+    repo.resolvedContactId = 7;
+    await notifier.loadHistory();
+    expect(notifier.state.autoIsSelf, isFalse);
   });
 }

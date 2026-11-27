@@ -78,7 +78,8 @@ class _Chat implements IChatRepository {
       ChatReply(reply: 'reply for $contactId', contactId: contactId);
 
   @override
-  Future<List<ChatHistoryEntry>> history({int? contactId, bool aboutSelf = false}) async => const [];
+  Future<ChatHistory> history({int? contactId, bool aboutSelf = false}) async =>
+      (contactId: contactId, entries: const <ChatHistoryEntry>[]);
 }
 
 Widget _app() => ProviderScope(

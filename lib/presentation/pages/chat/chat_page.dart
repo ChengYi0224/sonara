@@ -45,7 +45,11 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: _ContactSelector(contact: chat.contact, aboutSelf: chat.aboutSelf),
+              child: _ContactSelector(
+                contact: chat.contact,
+                aboutSelf: chat.aboutSelf || chat.autoIsSelf,
+                auto: chat.contact == null && !chat.aboutSelf,
+              ),
             ),
           ),
         ),
@@ -56,7 +60,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             child: chat.bubbles.isEmpty && chat.isLoadingHistory
                 ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                 : chat.bubbles.isEmpty
-                ? _EmptyChat(contact: chat.contact, aboutSelf: chat.aboutSelf, onPick: _send)
+                ? _EmptyChat(contact: chat.contact, aboutSelf: chat.aboutSelf || chat.autoIsSelf, onPick: _send)
                 : ListView.builder(
                     reverse: true,
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -86,8 +90,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 class _ContactSelector extends ConsumerWidget {
   final Contact? contact;
   final bool aboutSelf;
+  final bool auto;
 
-  const _ContactSelector({required this.contact, required this.aboutSelf});
+  const _ContactSelector({required this.contact, required this.aboutSelf, required this.auto});
 
   Future<void> _pick(BuildContext context, WidgetRef ref) async {
     final picked = await showModalBottomSheet<_Pick>(
@@ -115,7 +120,7 @@ class _ContactSelector extends ConsumerWidget {
               : Avatar(name: contact!.preferredName, size: 22),
       label: Text(
         aboutSelf
-            ? '只聊我自己'
+            ? (auto ? '自動：目前沒有追蹤的人，只聊你自己' : '只聊我自己')
             : contact == null
                 ? '聊天對象：自動（目前活躍的人）'
                 : '正在聊：${contact!.preferredName}',

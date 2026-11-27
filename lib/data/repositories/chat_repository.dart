@@ -18,12 +18,15 @@ class ChatRepository implements IChatRepository {
   }
 
   @override
-  Future<List<ChatHistoryEntry>> history({int? contactId, bool aboutSelf = false}) async {
+  Future<ChatHistory> history({int? contactId, bool aboutSelf = false}) async {
     final model = await apiClient.getChatHistory(
       contactId: contactId,
       aboutSelf: aboutSelf ? true : null,
       limit: 50,
     );
-    return model.messages.map((m) => m.toDomain()).toList();
+    return (
+      contactId: model.contactId,
+      entries: model.messages.map((m) => m.toDomain()).toList(),
+    );
   }
 }

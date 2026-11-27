@@ -33,18 +33,23 @@ class ChatState {
   /// 只聊自己，不帶任何聯絡人的資料。
   final bool aboutSelf;
 
+  /// 選「自動」但沒有追蹤中的聯絡人，後端實際上是只聊自己。
+  final bool autoIsSelf;
+
   const ChatState({
     this.bubbles = const [],
     this.isSending = false,
     this.isLoadingHistory = false,
     this.contact,
     this.aboutSelf = false,
+    this.autoIsSelf = false,
   });
 
   ChatState copyWith({
     List<ChatBubble>? bubbles,
     bool? isSending,
     bool? isLoadingHistory,
+    bool? autoIsSelf,
     Contact? Function()? contact,
   }) {
     return ChatState(
@@ -53,6 +58,7 @@ class ChatState {
       isLoadingHistory: isLoadingHistory ?? this.isLoadingHistory,
       contact: contact != null ? contact() : this.contact,
       aboutSelf: aboutSelf,
+      autoIsSelf: autoIsSelf ?? this.autoIsSelf,
     );
   }
 }
@@ -81,20 +87,23 @@ class ChatNotifier extends StateNotifier<ChatState> {
     loadHistory();
   }
 
+  bool get _isAuto => !state.aboutSelf && state.contact == null;
+
   /// 從後端載入目前對象之前的聊天紀錄。失敗時保持空白，不影響繼續聊天。
   Future<void> loadHistory() async {
     final request = ++_historyRequest;
     state = state.copyWith(isLoadingHistory: true);
     try {
-      final entries = await _repository.history(
+      final history = await _repository.history(
         contactId: state.contact?.id,
         aboutSelf: state.aboutSelf,
       );
       if (!mounted || request != _historyRequest) return;
       state = state.copyWith(
         isLoadingHistory: false,
+        autoIsSelf: _isAuto && history.contactId == null,
         bubbles: [
-          for (final e in entries)
+          for (final e in history.entries)
             ChatBubble(
               role: e.fromUser ? ChatRole.user : ChatRole.assistant,
               text: e.text,
@@ -131,6 +140,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
       if (!mounted) return;
       state = state.copyWith(
         isSending: false,
+        autoIsSelf: _isAuto && reply.contactId == null,
         bubbles: [
           ...state.bubbles,
           ChatBubble(role: ChatRole.assistant, text: reply.reply, at: DateTime.now()),
