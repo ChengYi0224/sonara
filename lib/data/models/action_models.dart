@@ -1,0 +1,121 @@
+import 'package:json_annotation/json_annotation.dart';
+import '../../domain/entities/chat_reply.dart';
+import '../../domain/entities/contact_actions.dart';
+
+part 'action_models.g.dart';
+
+@JsonSerializable(includeIfNull: false)
+class ChatRequestModel {
+  final String message;
+
+  @JsonKey(name: 'contact_id')
+  final int? contactId;
+
+  const ChatRequestModel({required this.message, this.contactId});
+
+  factory ChatRequestModel.fromJson(Map<String, dynamic> json) =>
+      _$ChatRequestModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ChatRequestModelToJson(this);
+}
+
+@JsonSerializable()
+class ChatResponseModel {
+  final String reply;
+
+  @JsonKey(name: 'contact_id')
+  final int? contactId;
+
+  const ChatResponseModel({required this.reply, this.contactId});
+
+  factory ChatResponseModel.fromJson(Map<String, dynamic> json) =>
+      _$ChatResponseModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ChatResponseModelToJson(this);
+
+  ChatReply toDomain() => ChatReply(reply: reply, contactId: contactId);
+}
+
+@JsonSerializable()
+class TrackRequestModel {
+  @JsonKey(name: 'ig_account_id')
+  final String igAccountId;
+
+  final int limit;
+
+  const TrackRequestModel({required this.igAccountId, this.limit = 1000});
+
+  factory TrackRequestModel.fromJson(Map<String, dynamic> json) =>
+      _$TrackRequestModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$TrackRequestModelToJson(this);
+}
+
+@JsonSerializable()
+class TrackResponseModel {
+  final String status;
+  final String message;
+
+  @JsonKey(name: 'contact_id')
+  final int? contactId;
+
+  @JsonKey(name: 'inserted_messages', defaultValue: 0)
+  final int insertedMessages;
+
+  const TrackResponseModel({
+    required this.status,
+    required this.message,
+    this.contactId,
+    this.insertedMessages = 0,
+  });
+
+  factory TrackResponseModel.fromJson(Map<String, dynamic> json) =>
+      _$TrackResponseModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$TrackResponseModelToJson(this);
+
+  TrackResult toDomain() => TrackResult(
+        status: status,
+        message: message,
+        contactId: contactId,
+        insertedMessages: insertedMessages,
+      );
+}
+
+@JsonSerializable()
+class ExtractResponseModel {
+  final String status;
+
+  @JsonKey(name: 'contact_id')
+  final int contactId;
+
+  @JsonKey(name: 'events_extracted')
+  final int eventsExtracted;
+
+  @JsonKey(name: 'summary_updated')
+  final bool summaryUpdated;
+
+  @JsonKey(name: 'summary_card')
+  final String? summaryCard;
+
+  const ExtractResponseModel({
+    required this.status,
+    required this.contactId,
+    required this.eventsExtracted,
+    required this.summaryUpdated,
+    this.summaryCard,
+  });
+
+  factory ExtractResponseModel.fromJson(Map<String, dynamic> json) =>
+      _$ExtractResponseModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ExtractResponseModelToJson(this);
+
+  ExtractResult toDomain() => ExtractResult(
+        status: status,
+        contactId: contactId,
+        eventsExtracted: eventsExtracted,
+        summaryUpdated: summaryUpdated,
+        summaryCard: summaryCard,
+      );
+}

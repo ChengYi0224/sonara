@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../widgets/common.dart';
+import 'auth_scaffold.dart';
+import 'google_sign_in_section.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -25,112 +28,70 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
 
     final success = await ref.read(authStateProvider.notifier).login(
           _usernameController.text,
           _passwordController.text,
         );
 
-    if (!mounted) return;
-
-    if (success) {
-      context.go('/contacts');
-    } else {
-      final error = ref.read(authStateProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error ?? 'Login failed. Please check credentials.'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-    }
+    // 成功時 router 會自動導向，失敗才需要提示
+    if (!mounted || success) return;
+    showToast(
+      context,
+      ref.read(authStateProvider).errorMessage ?? '登入失敗',
+      error: true,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authStateProvider);
+    final isLoading = ref.watch(authStateProvider.select((s) => s.isLoading));
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 28.0),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(
-                    Icons.favorite_rounded,
-                    size: 72,
-                    color: Colors.deepPurple,
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Sonara Bestie',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'AI 陪伴與關係記憶助理',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                  const SizedBox(height: 36),
-                  TextFormField(
-                    controller: _usernameController,
-                    decoration: const InputDecoration(
-                      labelText: '使用者帳號 / IG 帳號',
-                      prefixIcon: Icon(Icons.person_outline),
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (val) =>
-                        (val == null || val.trim().isEmpty) ? '請輸入帳號' : null,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: '密碼 / API Key',
-                      prefixIcon: Icon(Icons.lock_outline),
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (val) =>
-                        (val == null || val.trim().isEmpty) ? '請輸入密碼' : null,
-                  ),
-                  const SizedBox(height: 28),
-                  ElevatedButton(
-                    onPressed: authState.isLoading ? null : _handleLogin,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: authState.isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text(
-                            '登入',
-                            style: TextStyle(fontSize: 16),
-                          ),
-                  ),
-                ],
+    return AuthScaffold(
+      title: '歡迎回來',
+      subtitle: '登入後繼續整理你的人際記憶',
+      footer: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text('還沒有帳號？'),
+          TextButton(
+            onPressed: () => context.push('/register'),
+            child: const Text('建立帳號'),
+          ),
+        ],
+      ),
+      child: AutofillGroup(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _usernameController,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.username],
+                decoration: const InputDecoration(
+                  labelText: '帳號或 Email',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
+                ),
+                validator: (val) =>
+                    (val == null || val.trim().isEmpty) ? '請輸入帳號' : null,
               ),
-            ),
+              const SizedBox(height: 14),
+              PasswordField(
+                controller: _passwordController,
+                onSubmitted: _handleLogin,
+                validator: (val) =>
+                    (val == null || val.isEmpty) ? '請輸入密碼' : null,
+              ),
+              const SizedBox(height: 28),
+              FilledButton(
+                onPressed: isLoading ? null : _handleLogin,
+                child: BusyLabel(busy: isLoading, label: '登入'),
+              ),
+              if (googleSignInAvailable) const GoogleSignInSection(),
+            ],
           ),
         ),
       ),

@@ -2,6 +2,11 @@ import 'package:dio/dio.dart';
 import '../../error/exceptions.dart';
 
 class ErrorInterceptor extends Interceptor {
+  /// 已登入狀態下收到 401 時通知（登入端點本身的 401 不算）。
+  final void Function()? onUnauthorized;
+
+  ErrorInterceptor({this.onUnauthorized});
+
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     final response = err.response;
@@ -16,6 +21,9 @@ class ErrorInterceptor extends Interceptor {
     }
 
     if (statusCode == 401) {
+      if (!err.requestOptions.path.startsWith('/auth/')) {
+        onUnauthorized?.call();
+      }
       handler.reject(
         DioException(
           requestOptions: err.requestOptions,

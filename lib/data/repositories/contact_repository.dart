@@ -1,6 +1,9 @@
 import '../../core/network/api_client.dart';
 import '../../domain/entities/contact.dart';
+import '../../domain/entities/contact_actions.dart';
+import '../../domain/entities/memory_event.dart';
 import '../../domain/repositories/i_contact_repository.dart';
+import '../models/action_models.dart';
 import '../models/contact_model.dart';
 
 class ContactRepository implements IContactRepository {
@@ -34,5 +37,24 @@ class ContactRepository implements IContactRepository {
       ),
     );
     return model.toDomain();
+  }
+
+  @override
+  Future<List<MemoryEvent>> getEvents(int id) async {
+    final models = await apiClient.getContactEvents(id);
+    return models.map((m) => m.toDomain()).toList();
+  }
+
+  @override
+  Future<TrackResult> trackContact(String igAccountId, {int limit = 1000}) async {
+    final model = await apiClient.trackContact(
+      TrackRequestModel(igAccountId: igAccountId, limit: limit),
+    );
+    return model.toDomain();
+  }
+
+  @override
+  Future<ExtractResult> extractContact(int id) async {
+    return (await apiClient.extractContact(id)).toDomain();
   }
 }

@@ -1,10 +1,15 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import '../../data/models/action_models.dart';
 import '../../data/models/auth_request_model.dart';
 import '../../data/models/contact_model.dart';
+import '../../data/models/event_model.dart';
+import '../../data/models/follower_model.dart';
 import '../../data/models/message_model.dart';
+import '../../data/models/status_model.dart';
 import '../../data/models/token_model.dart';
+import '../../data/models/user_model.dart';
 
 part 'api_client.g.dart';
 
@@ -12,9 +17,24 @@ part 'api_client.g.dart';
 abstract class ApiClient {
   factory ApiClient(Dio dio, {String baseUrl}) = _ApiClient;
 
+  // ─── Auth ────────────────────────────────────────────
   @POST('/auth/token')
   Future<TokenModel> login(@Body() LoginRequest request);
 
+  @POST('/auth/google')
+  Future<TokenModel> loginWithGoogle(@Body() GoogleAuthRequest request);
+
+  @POST('/auth/register')
+  Future<UserModel> register(@Body() RegisterRequestModel request);
+
+  @GET('/auth/me')
+  Future<UserModel> getMe();
+
+  // ─── Status ──────────────────────────────────────────
+  @GET('/status')
+  Future<StatusModel> getStatus();
+
+  // ─── Contacts ────────────────────────────────────────
   @GET('/contacts')
   Future<List<ContactModel>> getContacts({
     @Query('status') String? status,
@@ -29,10 +49,42 @@ abstract class ApiClient {
     @Body() ContactUpdateRequestModel request,
   );
 
+  @GET('/contacts/{id}/events')
+  Future<List<EventModel>> getContactEvents(
+    @Path('id') int id, {
+    @Query('status') String? status,
+  });
+
+  @POST('/contacts/track')
+  Future<TrackResponseModel> trackContact(@Body() TrackRequestModel request);
+
+  @POST('/contacts/{id}/extract')
+  Future<ExtractResponseModel> extractContact(@Path('id') int id);
+
+  // ─── Messages ────────────────────────────────────────
   @GET('/contacts/{id}/messages')
-  Future<List<MessageModel>> getMessages(
+  Future<HttpResponse<List<MessageModel>>> getMessages(
     @Path('id') int contactId, {
     @Query('limit') int limit = 50,
     @Query('offset') int offset = 0,
   });
+
+  // ─── Chat ────────────────────────────────────────────
+  @POST('/chat')
+  Future<ChatResponseModel> chat(@Body() ChatRequestModel request);
+
+  // ─── Followers ───────────────────────────────────────
+  @GET('/followers/overview')
+  Future<FollowerOverviewModel> getFollowerOverview();
+
+  @GET('/followers/changes')
+  Future<List<FollowerChangeModel>> getFollowerChanges({
+    @Query('type') String? type,
+    @Query('limit') int limit = 200,
+    @Query('offset') int offset = 0,
+  });
+
+  /// 後端在背景掃描，進度與結果從 [getFollowerOverview] 的 scanning、scan_error 看。
+  @POST('/followers/snapshot')
+  Future<void> startFollowerScan();
 }

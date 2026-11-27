@@ -1,0 +1,267 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/env.dart';
+import '../../../core/error/error_message.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_formatter.dart';
+import '../../../domain/entities/system_status.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/follower_provider.dart';
+import '../../widgets/avatar.dart';
+import '../../widgets/common.dart';
+
+class ProfilePage extends ConsumerWidget {
+  const ProfilePage({super.key});
+
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('登出？'),
+        content: const Text('登出後需要重新輸入帳號密碼。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('登出'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await ref.read(authStateProvider.notifier).logout();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+    final demo = ref.watch(followerDemoModeProvider);
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(systemStatusProvider);
+            ref.invalidate(currentUserProvider);
+            await ref.read(currentUserProvider.future);
+          },
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              const PageHeading(title: '我的'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: user.when(
+                      data: (u) => Row(
+                        children: [
+                          Avatar(name: u.preferredName, imageUrl: u.avatarUrl, size: 56),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(u.preferredName, style: context.text.titleLarge),
+                                Text(
+                                  [
+                                    '@${u.username}',
+                                    if (u.email?.isNotEmpty == true) u.email!,
+                                  ].join(' · '),
+                                  style: context.text.bodySmall
+                                      ?.copyWith(color: context.sonara.muted),
+                                ),
+                                if (u.createdAt != null)
+                                  Text(
+                                    '加入於 ${DateFormatter.formatShortDate(u.createdAt!)}',
+                                    style: context.text.labelSmall
+                                        ?.copyWith(color: context.sonara.subtle),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      loading: () => const SizedBox(
+                        height: 56,
+                        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                      ),
+                      error: (e, _) => Text('無法取得個人資料：${describeError(e)}'),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: _BotStatusCard(),
+              ),
+              const SizedBox(height: 24),
+              _SectionLabel('設定'),
+              SwitchListTile(
+                secondary: const Icon(Icons.science_outlined),
+                title: const Text('粉絲動態示範資料'),
+                subtitle: const Text('後端尚未提供 /followers 時用來預覽介面'),
+                value: demo,
+                onChanged: (v) =>
+                    ref.read(followerDemoModeProvider.notifier).state = v,
+              ),
+              ListTile(
+                leading: const Icon(Icons.dns_outlined),
+                title: const Text('API 伺服器'),
+                subtitle: Text(Env.apiBaseUrl),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: Icon(Icons.logout_rounded, color: context.sonara.lost),
+                title: Text('登出', style: TextStyle(color: context.sonara.lost)),
+                onTap: () => _confirmLogout(context, ref),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+
+  const _SectionLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+      child: Text(
+        text,
+        style: context.text.labelLarge?.copyWith(color: context.sonara.muted),
+      ),
+    );
+  }
+}
+
+class _BotStatusCard extends ConsumerWidget {
+  const _BotStatusCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final statusAsync = ref.watch(systemStatusProvider);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(
+              icon: Icons.smart_toy_outlined,
+              title: 'Bot 背景任務',
+              trailing: IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: '重新整理',
+                icon: const Icon(Icons.refresh_rounded, size: 20),
+                onPressed: () => ref.invalidate(systemStatusProvider),
+              ),
+            ),
+            const SizedBox(height: 8),
+            statusAsync.when(
+              data: (s) => _StatusBody(status: s),
+              loading: () => const Padding(
+                padding: EdgeInsets.all(12),
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              ),
+              error: (e, _) => Row(
+                children: [
+                  Icon(Icons.cloud_off_rounded, size: 18, color: context.sonara.lost),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(describeError(e))),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusBody extends StatelessWidget {
+  final SystemStatus status;
+
+  const _StatusBody({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final w = status.workerStatus ?? const {};
+    final running = w['running'] == true;
+    final error = w['error']?.toString();
+    final target = w['target']?.toString();
+    final mode = w['mode']?.toString();
+    final detail = w['detail']?.toString();
+    final queue = w['queue'];
+    final lastUpdate = DateFormatter.tryParse(w['last_update']?.toString());
+
+    final (label, color, bg) = running
+        ? ('執行中', context.colors.primary, context.colors.primaryContainer)
+        : error != null
+            ? ('上次失敗', context.sonara.lost, context.sonara.lostContainer)
+            : ('閒置', context.sonara.gained, context.sonara.gainedContainer);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Pill(label: label, color: color, background: bg),
+            const SizedBox(width: 8),
+            if (target != null)
+              Expanded(
+                child: Text(
+                  [target, if (mode != null) mode].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodyMedium,
+                ),
+              ),
+          ],
+        ),
+        if (running && detail != null) ...[
+          const SizedBox(height: 10),
+          const LinearProgressIndicator(minHeight: 3),
+          const SizedBox(height: 6),
+          Text(detail, style: context.text.bodySmall),
+        ],
+        if (!running && error != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            error,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodySmall?.copyWith(color: context.sonara.lost),
+          ),
+        ],
+        if (queue is List && queue.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            '排隊中：${queue.join('、')}',
+            style: context.text.bodySmall?.copyWith(color: context.sonara.muted),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          lastUpdate != null
+              ? '狀態更新於 ${DateFormatter.relative(lastUpdate)}'
+              : (w.isEmpty ? '尚未執行過背景任務' : '伺服器時間 ${DateFormatter.formatShortDateTime(status.timestamp)}'),
+          style: context.text.labelSmall?.copyWith(color: context.sonara.subtle),
+        ),
+      ],
+    );
+  }
+}

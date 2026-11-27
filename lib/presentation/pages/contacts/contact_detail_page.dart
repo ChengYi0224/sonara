@@ -2,16 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/error/error_message.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../domain/entities/contact.dart';
+import '../../../domain/entities/memory_event.dart';
+import '../../providers/chat_provider.dart';
 import '../../providers/contact_provider.dart';
+import '../../widgets/avatar.dart';
+import '../../widgets/common.dart';
+import '../../widgets/state_views.dart';
+import 'edit_contact_sheet.dart';
 
 class ContactDetailPage extends ConsumerWidget {
   final int contactId;
 
-  const ContactDetailPage({
-    super.key,
-    required this.contactId,
-  });
+  const ContactDetailPage({super.key, required this.contactId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -19,163 +25,179 @@ class ContactDetailPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('聯絡人詳情'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(contactDetailProvider(contactId)),
-          ),
+          if (detailAsync.hasValue)
+            IconButton(
+              tooltip: '編輯',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => showEditContactSheet(context, detailAsync.value!),
+            ),
         ],
       ),
       body: detailAsync.when(
-        data: (contact) {
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: CircleAvatar(
-                    radius: 36,
-                    backgroundColor: Colors.deepPurple.shade100,
-                    child: Text(
-                      contact.preferredName.isNotEmpty
-                          ? contact.preferredName[0].toUpperCase()
-                          : '?',
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.deepPurple,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Center(
-                  child: Text(
-                    contact.preferredName,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Center(
-                  child: Text(
-                    '@${contact.igAccountId}',
-                    style: TextStyle(color: Colors.grey[600], fontSize: 14),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Card(
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.auto_awesome,
-                                size: 20, color: Colors.deepPurple),
-                            SizedBox(width: 8),
-                            Text(
-                              'AI 記憶與關係摘要',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          contact.summaryCard?.isNotEmpty == true
-                              ? contact.summaryCard!
-                              : '尚未生成 AI 記憶摘要卡片。',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            height: 1.5,
-                          ),
-                        ),
-                        if (contact.summaryUpdatedAt != null) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            '摘要更新於：${DateFormatter.formatShortDateTime(contact.summaryUpdatedAt!)}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey[500],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  elevation: 1,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          '基本資訊',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const Divider(),
-                        _buildInfoRow('狀態', contact.status),
-                        _buildInfoRow('備註', contact.relationshipNote ?? '無'),
-                        if (contact.lastSyncedAt != null)
-                          _buildInfoRow(
-                            '最後同步',
-                            DateFormatter.formatShortDateTime(
-                              contact.lastSyncedAt!,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    context.push('/contacts/$contactId/messages');
-                  },
-                  icon: const Icon(Icons.chat_bubble_outline),
-                  label: const Text('查看歷史私訊紀錄'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+        data: (contact) => RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(contactEventsProvider(contactId));
+            ref.invalidate(contactDetailProvider(contactId));
+            await ref.read(contactDetailProvider(contactId).future);
+          },
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
-              Text('載入失敗：$error'),
-              const SizedBox(height: 8),
-              ElevatedButton(
-                onPressed: () =>
-                    ref.invalidate(contactDetailProvider(contactId)),
-                child: const Text('重試'),
+              _Hero(contact: contact),
+              const SizedBox(height: 20),
+              _ActionRow(contact: contact),
+              const SizedBox(height: 16),
+              _SummaryCard(contact: contact),
+              if (contact.relationshipNote?.isNotEmpty == true) ...[
+                const SizedBox(height: 12),
+                _NoteCard(note: contact.relationshipNote!),
+              ],
+              const SizedBox(height: 24),
+              _EventTimeline(contactId: contactId),
+            ],
+          ),
+        ),
+        loading: () => const LoadingView(),
+        error: (e, _) => ErrorView(
+          error: e,
+          onRetry: () => ref.invalidate(contactDetailProvider(contactId)),
+        ),
+      ),
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  final Contact contact;
+
+  const _Hero({required this.contact});
+
+  @override
+  Widget build(BuildContext context) {
+    final tracked = contact.status == 'tracked';
+    return Column(
+      children: [
+        Avatar(name: contact.preferredName, size: 84),
+        const SizedBox(height: 14),
+        Text(
+          contact.preferredName,
+          textAlign: TextAlign.center,
+          style: context.text.headlineSmall,
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              '@${contact.igAccountId}',
+              style: context.text.bodyMedium?.copyWith(color: context.sonara.muted),
+            ),
+            const SizedBox(width: 8),
+            tracked
+                ? Pill(
+                    label: '追蹤中',
+                    color: context.sonara.gained,
+                    background: context.sonara.gainedContainer,
+                  )
+                : Pill(
+                    label: '未追蹤',
+                    color: context.sonara.muted,
+                    background: context.colors.surfaceContainer,
+                  ),
+          ],
+        ),
+        if (contact.lastSyncedAt != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            '最後同步 ${DateFormatter.relative(contact.lastSyncedAt!)}',
+            style: context.text.labelSmall?.copyWith(color: context.sonara.subtle),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ActionRow extends ConsumerWidget {
+  final Contact contact;
+
+  const _ActionRow({required this.contact});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Row(
+      children: [
+        Expanded(
+          child: _ActionTile(
+            icon: Icons.forum_outlined,
+            label: '私訊紀錄',
+            onTap: () => context.push('/contacts/${contact.id}/messages'),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _ActionTile(
+            icon: Icons.auto_awesome_outlined,
+            label: '問 AI 閨蜜',
+            highlighted: true,
+            onTap: () {
+              ref.read(chatProvider.notifier).selectContact(contact);
+              context.go('/chat');
+            },
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _ActionTile(
+            icon: Icons.sticky_note_2_outlined,
+            label: '備註',
+            onTap: () => showEditContactSheet(context, contact),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool highlighted;
+
+  const _ActionTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.highlighted = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = highlighted ? context.colors.primary : context.colors.surfaceContainerLow;
+    final fg = highlighted ? context.colors.onPrimary : context.colors.onSurface;
+    return Material(
+      color: bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: highlighted
+            ? BorderSide.none
+            : BorderSide(color: context.sonara.hairline),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
+            children: [
+              Icon(icon, color: fg, size: 22),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: context.text.labelMedium
+                    ?.copyWith(color: fg, fontWeight: FontWeight.w600),
               ),
             ],
           ),
@@ -183,24 +205,239 @@ class ContactDetailPage extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6.0),
-      child: Row(
+class _SummaryCard extends ConsumerStatefulWidget {
+  final Contact contact;
+
+  const _SummaryCard({required this.contact});
+
+  @override
+  ConsumerState<_SummaryCard> createState() => _SummaryCardState();
+}
+
+class _SummaryCardState extends ConsumerState<_SummaryCard> {
+  bool _extracting = false;
+
+  Future<void> _extract() async {
+    setState(() => _extracting = true);
+    try {
+      final result = await ref
+          .read(contactRepositoryProvider)
+          .extractContact(widget.contact.id);
+      ref.invalidate(contactDetailProvider(widget.contact.id));
+      ref.invalidate(contactEventsProvider(widget.contact.id));
+      ref.invalidate(contactListProvider);
+      if (!mounted) return;
+      showToast(
+        context,
+        result.eventsExtracted > 0
+            ? '整理出 ${result.eventsExtracted} 段新記憶${result.summaryUpdated ? '，摘要已更新' : ''}'
+            : '沒有新的對話需要整理',
+      );
+    } catch (e) {
+      if (mounted) showToast(context, describeError(e), error: true);
+    } finally {
+      if (mounted) setState(() => _extracting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = widget.contact.summaryCard?.trim();
+    final hasSummary = summary?.isNotEmpty == true;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: context.colors.primaryContainer.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          SectionHeader(
+            icon: Icons.auto_awesome_rounded,
+            title: '關係摘要',
+            trailing: _extracting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : TextButton.icon(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: _extract,
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: Text(hasSummary ? '更新' : '生成'),
+                  ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            hasSummary ? summary! : '還沒有摘要。按「生成」讓 AI 讀過你們的對話，整理出關係重點。',
+            style: context.text.bodyMedium?.copyWith(
+              height: 1.6,
+              color: hasSummary ? null : context.sonara.muted,
+            ),
+          ),
+          if (widget.contact.summaryUpdatedAt != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              '更新於 ${DateFormatter.relative(widget.contact.summaryUpdatedAt!)}',
+              style: context.text.labelSmall?.copyWith(color: context.sonara.subtle),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _NoteCard extends StatelessWidget {
+  final String note;
+
+  const _NoteCard({required this.note});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.sticky_note_2_outlined, size: 18, color: context.sonara.warn),
+            const SizedBox(width: 10),
+            Expanded(child: Text(note, style: context.text.bodyMedium)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EventTimeline extends ConsumerWidget {
+  final int contactId;
+
+  const _EventTimeline({required this.contactId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final eventsAsync = ref.watch(contactEventsProvider(contactId));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: SectionHeader(
+            icon: Icons.timeline_rounded,
+            title: '記憶時間軸',
+            trailing: eventsAsync.hasValue
+                ? Text(
+                    '${eventsAsync.value!.length} 段',
+                    style: context.text.labelMedium
+                        ?.copyWith(color: context.sonara.muted),
+                  )
+                : null,
+          ),
+        ),
+        const SizedBox(height: 12),
+        eventsAsync.when(
+          data: (events) {
+            if (events.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Text(
+                  '尚無記憶事件，匯入訊息後按「生成」開始整理。',
+                  textAlign: TextAlign.center,
+                  style: context.text.bodyMedium
+                      ?.copyWith(color: context.sonara.muted),
+                ),
+              );
+            }
+            return Column(
+              children: [
+                for (var i = 0; i < events.length; i++)
+                  _EventTile(event: events[i], isLast: i == events.length - 1),
+              ],
+            );
+          },
+          loading: () => const Padding(
+            padding: EdgeInsets.all(24),
+            child: LoadingView(),
+          ),
+          error: (e, _) => TextButton(
+            onPressed: () => ref.invalidate(contactEventsProvider(contactId)),
+            child: Text('記憶載入失敗，點此重試（${describeError(e)}）'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EventTile extends StatelessWidget {
+  final MemoryEvent event;
+  final bool isLast;
+
+  const _EventTile({required this.event, required this.isLast});
+
+  @override
+  Widget build(BuildContext context) {
+    final line = context.sonara.hairline;
+    final date = event.startTime;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           SizedBox(
-            width: 80,
-            child: Text(
-              label,
-              style: const TextStyle(color: Colors.black54),
+            width: 28,
+            child: Column(
+              children: [
+                const SizedBox(height: 6),
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: context.colors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                if (!isLast)
+                  Expanded(child: Container(width: 2, color: line)),
+              ],
             ),
           ),
           Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontWeight: FontWeight.w500),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        date == null ? '時間未知' : DateFormatter.formatShortDate(date),
+                        style: context.text.labelMedium?.copyWith(
+                          color: context.sonara.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '· ${event.messageCount} 則訊息',
+                        style: context.text.labelSmall
+                            ?.copyWith(color: context.sonara.subtle),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(event.content, style: context.text.bodyMedium),
+                ],
+              ),
             ),
           ),
         ],

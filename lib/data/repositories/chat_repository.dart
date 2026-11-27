@@ -1,0 +1,18 @@
+import '../../core/network/api_client.dart';
+import '../../domain/entities/chat_reply.dart';
+import '../../domain/repositories/i_chat_repository.dart';
+import '../models/action_models.dart';
+
+class ChatRepository implements IChatRepository {
+  final ApiClient apiClient;
+
+  const ChatRepository({required this.apiClient});
+
+  @override
+  Future<ChatReply> send(String message, {int? contactId}) async {
+    final model = await apiClient.chat(
+      ChatRequestModel(message: message, contactId: contactId),
+    );
+    return model.toDomain();
+  }
+}

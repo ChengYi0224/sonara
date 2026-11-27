@@ -1,5 +1,4 @@
 import '../../core/network/api_client.dart';
-import '../../domain/entities/message.dart';
 import '../../domain/repositories/i_message_repository.dart';
 
 class MessageRepository implements IMessageRepository {
@@ -8,16 +7,22 @@ class MessageRepository implements IMessageRepository {
   const MessageRepository({required this.apiClient});
 
   @override
-  Future<List<Message>> getMessages(
+  Future<MessagePage> getMessages(
     int contactId, {
     int limit = 50,
     int offset = 0,
   }) async {
-    final models = await apiClient.getMessages(
+    final response = await apiClient.getMessages(
       contactId,
       limit: limit,
       offset: offset,
     );
-    return models.map((m) => m.toDomain()).toList();
+    final total = int.tryParse(
+      response.response.headers.value('x-total-count') ?? '',
+    );
+    return MessagePage(
+      items: response.data.map((m) => m.toDomain()).toList(),
+      total: total,
+    );
   }
 }

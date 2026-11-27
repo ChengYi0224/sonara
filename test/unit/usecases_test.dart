@@ -1,7 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sonara/domain/entities/contact.dart';
+import 'package:sonara/domain/entities/contact_actions.dart';
+import 'package:sonara/domain/entities/memory_event.dart';
+import 'package:sonara/domain/entities/system_status.dart';
 import 'package:sonara/domain/entities/message.dart';
 import 'package:sonara/domain/entities/token.dart';
+import 'package:sonara/domain/entities/user.dart';
 import 'package:sonara/domain/repositories/i_auth_repository.dart';
 import 'package:sonara/domain/repositories/i_contact_repository.dart';
 import 'package:sonara/domain/repositories/i_message_repository.dart';
@@ -18,6 +22,29 @@ class FakeAuthRepository implements IAuthRepository {
       expiresIn: 3600,
     );
   }
+
+  @override
+  Future<Token> loginWithGoogle(String idToken) async => const Token(
+        accessToken: 'fake_google_jwt',
+        tokenType: 'bearer',
+        expiresIn: 3600,
+      );
+
+  @override
+  Future<User> register({
+    required String username,
+    required String password,
+    String? email,
+    String? displayName,
+  }) async =>
+      User(id: 1, username: username, email: email, displayName: displayName);
+
+  @override
+  Future<User> getMe() async => const User(id: 1, username: 'test_user');
+
+  @override
+  Future<SystemStatus> getStatus() async =>
+      SystemStatus(status: 'ok', timestamp: DateTime(2026));
 
   @override
   Future<void> logout() async {}
@@ -65,6 +92,21 @@ class FakeContactRepository implements IContactRepository {
       lastSyncedAt: contact.lastSyncedAt,
     );
   }
+
+  @override
+  Future<List<MemoryEvent>> getEvents(int id) async => const [];
+
+  @override
+  Future<TrackResult> trackContact(String igAccountId, {int limit = 1000}) async =>
+      const TrackResult(status: 'success', message: 'ok');
+
+  @override
+  Future<ExtractResult> extractContact(int id) async => ExtractResult(
+        status: 'success',
+        contactId: id,
+        eventsExtracted: 0,
+        summaryUpdated: false,
+      );
 }
 
 class FakeMessageRepository implements IMessageRepository {
@@ -72,12 +114,13 @@ class FakeMessageRepository implements IMessageRepository {
   FakeMessageRepository(this.messages);
 
   @override
-  Future<List<Message>> getMessages(
+  Future<MessagePage> getMessages(
     int contactId, {
     int limit = 50,
     int offset = 0,
   }) async {
-    return messages.where((m) => m.contactId == contactId).toList();
+    final items = messages.where((m) => m.contactId == contactId).toList();
+    return MessagePage(items: items, total: items.length);
   }
 }
 
@@ -179,7 +222,9 @@ void main() {
       final fakeRepo = FakeMessageRepository(list);
       final getMessages = GetMessages(fakeRepo);
 
-      final result = await getMessages(10);
+      final page = await getMessages(10);
+      final result = page.items;
+      expect(page.total, equals(3));
       expect(result.length, equals(3));
       expect(result[0].id, equals(1)); // 10:00
       expect(result[1].id, equals(3)); // 10:02
