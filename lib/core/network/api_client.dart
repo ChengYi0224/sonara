@@ -71,6 +71,13 @@ abstract class ApiClient {
   });
 
   // ─── Chat ────────────────────────────────────────────
+  @GET('/chat/history')
+  Future<ChatHistoryModel> getChatHistory({
+    @Query('contact_id') int? contactId,
+    @Query('about_self') bool? aboutSelf,
+    @Query('limit') int? limit,
+  });
+
   @POST('/chat')
   Future<ChatResponseModel> chat(@Body() ChatRequestModel request);
 

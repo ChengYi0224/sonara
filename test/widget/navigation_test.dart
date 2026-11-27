@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sonara/app.dart';
+import 'package:sonara/domain/entities/chat_history.dart';
 import 'package:sonara/domain/entities/chat_reply.dart';
 import 'package:sonara/domain/entities/contact.dart';
 import 'package:sonara/domain/entities/contact_actions.dart';
@@ -75,6 +76,9 @@ class _Chat implements IChatRepository {
   @override
   Future<ChatReply> send(String message, {int? contactId, bool aboutSelf = false}) async =>
       ChatReply(reply: 'reply for $contactId', contactId: contactId);
+
+  @override
+  Future<List<ChatHistoryEntry>> history({int? contactId, bool aboutSelf = false}) async => const [];
 }
 
 Widget _app() => ProviderScope(

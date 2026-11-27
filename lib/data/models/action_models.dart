@@ -1,4 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
+import '../../domain/entities/chat_history.dart';
 import '../../domain/entities/chat_reply.dart';
 import '../../domain/entities/contact_actions.dart';
 
@@ -122,4 +123,38 @@ class ExtractResponseModel {
         summaryUpdated: summaryUpdated,
         summaryCard: summaryCard,
       );
+}
+
+@JsonSerializable()
+class ChatHistoryItemModel {
+  final String role;
+  final String content;
+
+  @JsonKey(name: 'created_at')
+  final DateTime? createdAt;
+
+  const ChatHistoryItemModel({required this.role, required this.content, this.createdAt});
+
+  factory ChatHistoryItemModel.fromJson(Map<String, dynamic> json) =>
+      _$ChatHistoryItemModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ChatHistoryItemModelToJson(this);
+
+  ChatHistoryEntry toDomain() =>
+      ChatHistoryEntry(fromUser: role == 'user', text: content, at: createdAt);
+}
+
+@JsonSerializable()
+class ChatHistoryModel {
+  @JsonKey(name: 'contact_id')
+  final int? contactId;
+
+  @JsonKey(defaultValue: <ChatHistoryItemModel>[])
+  final List<ChatHistoryItemModel> messages;
+
+  const ChatHistoryModel({this.contactId, required this.messages});
+
+  factory ChatHistoryModel.fromJson(Map<String, dynamic> json) => _$ChatHistoryModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ChatHistoryModelToJson(this);
 }

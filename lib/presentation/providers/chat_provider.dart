@@ -24,6 +24,9 @@ class ChatState {
   final List<ChatBubble> bubbles;
   final bool isSending;
 
+  /// 正在從後端載入之前的聊天紀錄。
+  final bool isLoadingHistory;
+
   /// 目前討論的對象；null 代表交給後端使用「目前活躍聯絡人」。
   final Contact? contact;
 
@@ -33,6 +36,7 @@ class ChatState {
   const ChatState({
     this.bubbles = const [],
     this.isSending = false,
+    this.isLoadingHistory = false,
     this.contact,
     this.aboutSelf = false,
   });
@@ -40,11 +44,13 @@ class ChatState {
   ChatState copyWith({
     List<ChatBubble>? bubbles,
     bool? isSending,
+    bool? isLoadingHistory,
     Contact? Function()? contact,
   }) {
     return ChatState(
       bubbles: bubbles ?? this.bubbles,
       isSending: isSending ?? this.isSending,
+      isLoadingHistory: isLoadingHistory ?? this.isLoadingHistory,
       contact: contact != null ? contact() : this.contact,
       aboutSelf: aboutSelf,
     );
@@ -52,23 +58,57 @@ class ChatState {
 }
 
 class ChatNotifier extends StateNotifier<ChatState> {
-  ChatNotifier(this._repository) : super(const ChatState());
+  ChatNotifier(this._repository, {bool loadInitialHistory = true}) : super(const ChatState()) {
+    if (loadInitialHistory) loadHistory();
+  }
 
   final IChatRepository _repository;
 
-  /// 切換對象時清空對話，避免不同人的上下文混在同一串。
+  /// 每次載入加一，切換對象後，舊對象的載入結果回來時就丟掉。
+  int _historyRequest = 0;
+
+  /// 切換對象時換成那個對象的聊天紀錄，避免不同人的上下文混在同一串。
   void selectContact(Contact? contact) {
     if (!state.aboutSelf && contact?.id == state.contact?.id) return;
     state = ChatState(contact: contact);
+    loadHistory();
   }
 
   /// 只聊自己。
   void selectSelf() {
     if (state.aboutSelf) return;
     state = const ChatState(aboutSelf: true);
+    loadHistory();
   }
 
-  void clear() => state = ChatState(contact: state.contact, aboutSelf: state.aboutSelf);
+  /// 從後端載入目前對象之前的聊天紀錄。失敗時保持空白，不影響繼續聊天。
+  Future<void> loadHistory() async {
+    final request = ++_historyRequest;
+    state = state.copyWith(isLoadingHistory: true);
+    try {
+      final entries = await _repository.history(
+        contactId: state.contact?.id,
+        aboutSelf: state.aboutSelf,
+      );
+      if (!mounted || request != _historyRequest) return;
+      state = state.copyWith(
+        isLoadingHistory: false,
+        bubbles: [
+          for (final e in entries)
+            ChatBubble(
+              role: e.fromUser ? ChatRole.user : ChatRole.assistant,
+              text: e.text,
+              at: e.at ?? DateTime.now(),
+            ),
+          // 載入期間已經送出的訊息接在後面
+          ...state.bubbles,
+        ],
+      );
+    } catch (_) {
+      if (!mounted || request != _historyRequest) return;
+      state = state.copyWith(isLoadingHistory: false);
+    }
+  }
 
   Future<void> send(String text) async {
     final message = text.trim();

@@ -39,14 +39,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       appBar: AppBar(
         titleSpacing: 20,
         title: const Text('閨蜜 AI'),
-        actions: [
-          if (chat.bubbles.isNotEmpty)
-            IconButton(
-              tooltip: '清除對話',
-              icon: const Icon(Icons.delete_sweep_outlined),
-              onPressed: ref.read(chatProvider.notifier).clear,
-            ),
-        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),
           child: Padding(
@@ -61,7 +53,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       body: Column(
         children: [
           Expanded(
-            child: chat.bubbles.isEmpty
+            child: chat.bubbles.isEmpty && chat.isLoadingHistory
+                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                : chat.bubbles.isEmpty
                 ? _EmptyChat(contact: chat.contact, aboutSelf: chat.aboutSelf, onPick: _send)
                 : ListView.builder(
                     reverse: true,

@@ -115,7 +115,7 @@ class ProfilePage extends ConsumerWidget {
               SwitchListTile(
                 secondary: const Icon(Icons.science_outlined),
                 title: const Text('粉絲動態示範資料'),
-                subtitle: const Text('後端尚未提供 /followers 時用來預覽介面'),
+                subtitle: const Text('用模擬資料預覽粉絲頁'),
                 value: demo,
                 onChanged: (v) =>
                     ref.read(followerDemoModeProvider.notifier).state = v,
