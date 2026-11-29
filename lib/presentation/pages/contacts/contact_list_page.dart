@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../domain/entities/contact.dart';
 import '../../providers/contact_provider.dart';
+import '../../widgets/markdown_text.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common.dart';
 import '../../widgets/state_views.dart';
@@ -198,7 +199,7 @@ class _ContactCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       summary?.isNotEmpty == true
-                          ? summary!
+                          ? markdownPreview(summary!)
                           : (contact.relationshipNote?.isNotEmpty == true
                               ? contact.relationshipNote!
                               : '還沒有關係摘要'),

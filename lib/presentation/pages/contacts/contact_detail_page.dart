@@ -10,6 +10,7 @@ import '../../../domain/entities/memory_event.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/contact_provider.dart';
 import '../../widgets/avatar.dart';
+import '../../widgets/markdown_text.dart';
 import '../../widgets/common.dart';
 import '../../widgets/state_views.dart';
 import 'edit_contact_sheet.dart';
@@ -275,13 +276,13 @@ class _SummaryCardState extends ConsumerState<_SummaryCard> {
                   ),
           ),
           const SizedBox(height: 10),
-          Text(
-            hasSummary ? summary! : '還沒有摘要。按「生成」讓 AI 讀過你們的對話，整理出關係重點。',
-            style: context.text.bodyMedium?.copyWith(
-              height: 1.6,
-              color: hasSummary ? null : context.sonara.muted,
+          if (hasSummary)
+            MarkdownText(summary!, selectable: true, style: context.text.bodyMedium?.copyWith(height: 1.6))
+          else
+            Text(
+              '還沒有摘要。按「生成」讓 AI 讀過你們的對話，整理出關係重點。',
+              style: context.text.bodyMedium?.copyWith(height: 1.6, color: context.sonara.muted),
             ),
-          ),
           if (widget.contact.summaryUpdatedAt != null) ...[
             const SizedBox(height: 10),
             Text(

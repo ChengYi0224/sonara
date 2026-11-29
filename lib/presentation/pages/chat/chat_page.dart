@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../domain/entities/contact.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/contact_provider.dart';
+import '../../widgets/markdown_text.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/brand_mark.dart';
 
@@ -304,10 +305,17 @@ class _ChatBubbleView extends StatelessWidget {
               const SizedBox(width: 6),
             ],
             Flexible(
-              child: SelectableText(
-                bubble.text,
-                style: TextStyle(fontSize: 15, height: 1.5, color: fg),
-              ),
+              // AI 的回覆是 Markdown；使用者自己打的字和錯誤訊息照原樣顯示
+              child: isUser || isError
+                  ? SelectableText(
+                      bubble.text,
+                      style: TextStyle(fontSize: 15, height: 1.5, color: fg),
+                    )
+                  : MarkdownText(
+                      bubble.text,
+                      selectable: true,
+                      style: TextStyle(fontSize: 15, height: 1.5, color: fg),
+                    ),
             ),
           ],
         ),

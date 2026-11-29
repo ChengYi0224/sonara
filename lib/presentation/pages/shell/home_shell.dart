@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../providers/bot_login_provider.dart';
+import '../../widgets/alert_bar.dart';
 
 class HomeShell extends ConsumerWidget {
   final StatefulNavigationShell shell;
@@ -42,7 +42,12 @@ class HomeShell extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          if (alert) _BotLoginAlert(waitingForCode: status.waitingForCode),
+          if (alert)
+            AlertBar(
+              icon: Icons.key_outlined,
+              message: status.waitingForCode ? 'Bot 登入需要驗證碼' : 'Bot 登入停下來了',
+              onTap: () => context.go('/me/bot-login'),
+            ),
           Expanded(
             // 提醒條已經避開瀏海，底下的頁面不用再留一次
             child: alert ? MediaQuery.removePadding(context: context, removeTop: true, child: shell) : shell,
@@ -62,31 +67,6 @@ class HomeShell extends ConsumerWidget {
             index,
             initialLocation: index == shell.currentIndex,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-
-/// Bot 登入要驗證碼或卡住時，頂端顯示一條提醒，點了到 Bot 登入頁。
-class _BotLoginAlert extends StatelessWidget {
-  final bool waitingForCode;
-
-  const _BotLoginAlert({required this.waitingForCode});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: context.sonara.lostContainer,
-      child: SafeArea(
-        bottom: false,
-        child: ListTile(
-          dense: true,
-          leading: Icon(Icons.key_outlined, color: context.sonara.lost),
-          title: Text(waitingForCode ? 'Bot 登入需要驗證碼' : 'Bot 登入停下來了'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.go('/me/bot-login'),
         ),
       ),
     );
