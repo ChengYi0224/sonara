@@ -18,6 +18,9 @@ class UserModel {
   @JsonKey(name: 'created_at')
   final String? createdAt;
 
+  @JsonKey(name: 'is_owner', defaultValue: false)
+  final bool isOwner;
+
   const UserModel({
     required this.id,
     required this.username,
@@ -25,6 +28,7 @@ class UserModel {
     this.displayName,
     this.avatarUrl,
     this.createdAt,
+    this.isOwner = false,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) =>
@@ -39,6 +43,7 @@ class UserModel {
         displayName: displayName,
         avatarUrl: avatarUrl,
         createdAt: createdAt == null ? null : DateTime.tryParse(createdAt!),
+        isOwner: isOwner,
       );
 }
 

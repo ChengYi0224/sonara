@@ -26,6 +26,57 @@
   </style>
 </head>
 <body>
+  <script>
+    // 網頁推播。Dart 那邊透過 lib/core/push/push_bridge_web.dart 呼叫。
+    // 訂閱結果用 JSON 字串回傳，內容是 PushSubscription.toJSON()（endpoint 與 keys）。
+    (function () {
+      function supported() {
+        return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+      }
+      function permission() {
+        return supported() ? Notification.permission : 'unsupported';
+      }
+      function keyBytes(base64url) {
+        const padded = (base64url + '='.repeat((4 - (base64url.length % 4)) % 4))
+          .replace(/-/g, '+').replace(/_/g, '/');
+        const raw = atob(padded);
+        return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+      }
+      async function current() {
+        if (!supported()) return null;
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg) return null;
+        const sub = await reg.pushManager.getSubscription();
+        return sub ? JSON.stringify(sub.toJSON()) : null;
+      }
+      async function subscribe(publicKey) {
+        if (!supported()) return null;
+        // iPhone 要在按下按鈕的當下要權限，所以這是第一個 await
+        const result = await Notification.requestPermission();
+        if (result !== 'granted') return null;
+        await navigator.serviceWorker.register('push-sw.js');
+        const reg = await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: keyBytes(publicKey),
+          });
+        }
+        return JSON.stringify(sub.toJSON());
+      }
+      async function unsubscribe() {
+        if (!supported()) return null;
+        const reg = await navigator.serviceWorker.getRegistration();
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        if (!sub) return null;
+        const endpoint = sub.endpoint;
+        await sub.unsubscribe();
+        return endpoint;
+      }
+      window.sonaraPush = { supported, permission, current, subscribe, unsubscribe };
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

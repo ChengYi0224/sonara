@@ -13,6 +13,7 @@ import 'presentation/pages/followers/followers_page.dart';
 import 'presentation/pages/messages/message_list_page.dart';
 import 'presentation/pages/profile/profile_page.dart';
 import 'presentation/pages/profile/memory_profile_page.dart';
+import 'presentation/pages/profile/bot_login_page.dart';
 import 'presentation/pages/shell/home_shell.dart';
 import 'presentation/providers/auth_provider.dart';
 
@@ -100,6 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               builder: (_, __) => const ProfilePage(),
               routes: [
                 GoRoute(path: 'memory', builder: (_, __) => const MemoryProfilePage()),
+                GoRoute(path: 'bot-login', builder: (_, __) => const BotLoginPage()),
               ],
             ),
           ]),

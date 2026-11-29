@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../domain/entities/system_status.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/bot_login_provider.dart';
 import '../../providers/follower_provider.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common.dart';
@@ -103,6 +104,7 @@ class ProfilePage extends ConsumerWidget {
                 child: _BotStatusCard(),
               ),
               const SizedBox(height: 16),
+              if (user.valueOrNull?.isOwner == true) const _BotLoginTile(),
               ListTile(
                 leading: const Icon(Icons.psychology_outlined),
                 title: const Text('AI 記得的你'),
@@ -112,6 +114,7 @@ class ProfilePage extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               _SectionLabel('設定'),
+              if (user.valueOrNull?.isOwner == true) const _PushTile(),
               SwitchListTile(
                 secondary: const Icon(Icons.science_outlined),
                 title: const Text('粉絲動態示範資料'),
@@ -271,6 +274,55 @@ class _StatusBody extends StatelessWidget {
           style: context.text.labelSmall?.copyWith(color: context.sonara.subtle),
         ),
       ],
+    );
+  }
+}
+
+
+class _BotLoginTile extends ConsumerWidget {
+  const _BotLoginTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(botLoginStatusProvider).valueOrNull;
+    final attention = status?.needsAttention == true;
+    return ListTile(
+      leading: const Icon(Icons.key_outlined),
+      title: const Text('Bot 登入'),
+      subtitle: attention
+          ? Text(
+              status!.waitingForCode ? '需要輸入驗證碼' : '登入停下來了',
+              style: TextStyle(color: context.sonara.lost),
+            )
+          : null,
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => context.go('/me/bot-login'),
+    );
+  }
+}
+
+class _PushTile extends ConsumerWidget {
+  const _PushTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final setting = ref.watch(pushSettingProvider);
+    final subtitle = switch (setting) {
+      PushSetting.unsupported => 'iPhone 要先把 Sonara 加到主畫面',
+      PushSetting.denied => '通知權限被關掉了，要到瀏覽器設定打開',
+      _ => 'Bot 登入需要驗證碼時通知你',
+    };
+    return SwitchListTile(
+      secondary: const Icon(Icons.notifications_outlined),
+      title: const Text('通知'),
+      subtitle: Text(subtitle),
+      value: setting == PushSetting.on,
+      onChanged: setting == PushSetting.on || setting == PushSetting.off
+          ? (v) async {
+              final error = await ref.read(pushSettingProvider.notifier).setEnabled(v);
+              if (error != null && context.mounted) showToast(context, error, error: true);
+            }
+          : null,
     );
   }
 }

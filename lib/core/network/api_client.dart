@@ -3,6 +3,7 @@ import 'package:retrofit/retrofit.dart';
 
 import '../../data/models/action_models.dart';
 import '../../data/models/auth_request_model.dart';
+import '../../data/models/bot_login_model.dart';
 import '../../data/models/contact_model.dart';
 import '../../data/models/event_model.dart';
 import '../../data/models/follower_model.dart';
@@ -102,4 +103,26 @@ abstract class ApiClient {
 
   @PUT('/profile')
   Future<MemoryProfileModel> updateMemoryProfile(@Body() MemoryProfileUpdateRequest request);
+
+  // ─── Bot 登入（只有擁有者） ──────────────────────────
+  @GET('/bot/login-status')
+  Future<BotLoginStatusModel> getBotLoginStatus();
+
+  /// 後端會等 IG 回覆登入結果才回應，最多約 90 秒。
+  @POST('/bot/verification-code')
+  Future<ActionResultModel> submitVerificationCode(@Body() VerificationCodeRequest request);
+
+  @POST('/bot/login-retry')
+  Future<ActionResultModel> retryBotLogin();
+
+  // ─── 網頁推播 ────────────────────────────────────────
+  @GET('/push/public-key')
+  Future<PushKeyModel> getPushPublicKey();
+
+  /// body 是瀏覽器 PushSubscription.toJSON()。
+  @POST('/push/subscriptions')
+  Future<void> addPushSubscription(@Body() Map<String, dynamic> subscription);
+
+  @POST('/push/subscriptions/delete')
+  Future<void> removePushSubscription(@Body() Map<String, dynamic> body);
 }

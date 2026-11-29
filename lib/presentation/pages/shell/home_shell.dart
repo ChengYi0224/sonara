@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class HomeShell extends StatelessWidget {
+import '../../../core/theme/app_theme.dart';
+import '../../providers/bot_login_provider.dart';
+
+class HomeShell extends ConsumerWidget {
   final StatefulNavigationShell shell;
 
   const HomeShell({super.key, required this.shell});
@@ -30,9 +34,19 @@ class HomeShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(botLoginStatusProvider).valueOrNull;
+    final alert = status != null && status.needsAttention;
     return Scaffold(
-      body: shell,
+      body: Column(
+        children: [
+          if (alert) _BotLoginAlert(waitingForCode: status.waitingForCode),
+          Expanded(
+            // 提醒條已經避開瀏海，底下的頁面不用再留一次
+            child: alert ? MediaQuery.removePadding(context: context, removeTop: true, child: shell) : shell,
+          ),
+        ],
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(
@@ -46,6 +60,31 @@ class HomeShell extends StatelessWidget {
             index,
             initialLocation: index == shell.currentIndex,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Bot 登入要驗證碼或卡住時，頂端顯示一條提醒，點了到 Bot 登入頁。
+class _BotLoginAlert extends StatelessWidget {
+  final bool waitingForCode;
+
+  const _BotLoginAlert({required this.waitingForCode});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: context.sonara.lostContainer,
+      child: SafeArea(
+        bottom: false,
+        child: ListTile(
+          dense: true,
+          leading: Icon(Icons.key_outlined, color: context.sonara.lost),
+          title: Text(waitingForCode ? 'Bot 登入需要驗證碼' : 'Bot 登入停下來了'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => context.go('/me/bot-login'),
         ),
       ),
     );
