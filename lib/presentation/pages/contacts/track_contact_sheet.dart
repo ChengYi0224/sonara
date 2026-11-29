@@ -57,9 +57,7 @@ class _TrackContactSheetState extends ConsumerState<_TrackContactSheet> {
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
       messenger.showSnackBar(SnackBar(
-        content: Text(result.insertedMessages > 0
-            ? '已追蹤 @$handle，匯入 ${result.insertedMessages} 則訊息'
-            : result.message),
+        content: Text(result.message),
       ));
       if (result.contactId != null) {
         router.push('/contacts/${result.contactId}');

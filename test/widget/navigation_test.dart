@@ -64,12 +64,9 @@ class _Contacts implements IContactRepository {
   Future<TrackResult> trackContact(String igAccountId, {int limit = 1000}) async =>
       const TrackResult(status: 'success', message: 'ok');
   @override
-  Future<ExtractResult> extractContact(int id) async => ExtractResult(
-        status: 'success',
-        contactId: id,
-        eventsExtracted: 0,
-        summaryUpdated: false,
-      );
+  Future<ContactRefresh> startRefresh(int id) async => ContactRefresh.idle;
+  @override
+  Future<ContactRefresh> refreshStatus(int id) async => ContactRefresh.idle;
 }
 
 class _Chat implements IChatRepository {

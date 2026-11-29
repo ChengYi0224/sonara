@@ -6,9 +6,11 @@ import '../../../core/error/error_message.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../domain/entities/contact.dart';
+import '../../../domain/entities/contact_actions.dart';
 import '../../../domain/entities/memory_event.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/contact_provider.dart';
+import '../../providers/contact_refresh_provider.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/markdown_text.dart';
 import '../../widgets/common.dart';
@@ -218,35 +220,38 @@ class _SummaryCard extends ConsumerStatefulWidget {
 }
 
 class _SummaryCardState extends ConsumerState<_SummaryCard> {
-  bool _extracting = false;
+  int get _id => widget.contact.id;
 
-  Future<void> _extract() async {
-    setState(() => _extracting = true);
-    try {
-      final result = await ref
-          .read(contactRepositoryProvider)
-          .extractContact(widget.contact.id);
-      ref.invalidate(contactDetailProvider(widget.contact.id));
-      ref.invalidate(contactEventsProvider(widget.contact.id));
-      ref.invalidate(contactListProvider);
-      if (!mounted) return;
-      showToast(
-        context,
-        result.eventsExtracted > 0
-            ? '整理出 ${result.eventsExtracted} 段新記憶${result.summaryUpdated ? '，摘要已更新' : ''}'
-            : '沒有新的對話需要整理',
-      );
-    } catch (e) {
-      if (mounted) showToast(context, describeError(e), error: true);
-    } finally {
-      if (mounted) setState(() => _extracting = false);
-    }
+  Future<void> _showResult(ContactRefresh result) {
+    final error = result.error;
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(error == null ? '更新完成' : '沒有更新成功'),
+        content: Text(
+          error ??
+              [
+                result.newMessages > 0 ? '從 IG 抓到 ${result.newMessages} 則新私訊' : 'IG 上沒有新私訊',
+                result.summaryUpdated ? '關係摘要已經重寫' : '關係摘要沒有變',
+              ].join('\n'),
+        ),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('好')),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final summary = widget.contact.summaryCard?.trim();
     final hasSummary = summary?.isNotEmpty == true;
+    final refresh = ref.watch(contactRefreshProvider(_id));
+    ref.listen<ContactRefresh?>(contactRefreshResultProvider(_id), (_, result) {
+      if (result == null) return;
+      ref.read(contactRefreshResultProvider(_id).notifier).state = null;
+      _showResult(result);
+    });
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -260,27 +265,30 @@ class _SummaryCardState extends ConsumerState<_SummaryCard> {
           SectionHeader(
             icon: Icons.auto_awesome_rounded,
             title: '關係摘要',
-            trailing: _extracting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : TextButton.icon(
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    onPressed: _extract,
-                    icon: const Icon(Icons.refresh_rounded, size: 16),
-                    label: Text(hasSummary ? '更新' : '生成'),
-                  ),
+            trailing: TextButton.icon(
+              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+              onPressed: refresh.running
+                  ? null
+                  : () => ref.read(contactRefreshProvider(_id).notifier).start(),
+              icon: const Icon(Icons.refresh_rounded, size: 16),
+              label: Text(hasSummary ? '更新' : '生成'),
+            ),
           ),
+          if (refresh.running) ...[
+            const SizedBox(height: 10),
+            const LinearProgressIndicator(minHeight: 3),
+            const SizedBox(height: 6),
+            Text(
+              refresh.step ?? '準備中',
+              style: context.text.bodySmall?.copyWith(color: context.sonara.muted),
+            ),
+          ],
           const SizedBox(height: 10),
           if (hasSummary)
             MarkdownText(summary!, selectable: true, style: context.text.bodyMedium?.copyWith(height: 1.6))
           else
             Text(
-              '還沒有摘要。按「生成」讓 AI 讀過你們的對話，整理出關係重點。',
+              '還沒有摘要',
               style: context.text.bodyMedium?.copyWith(height: 1.6, color: context.sonara.muted),
             ),
           if (widget.contact.summaryUpdatedAt != null) ...[

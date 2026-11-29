@@ -54,7 +54,12 @@ class ContactRepository implements IContactRepository {
   }
 
   @override
-  Future<ExtractResult> extractContact(int id) async {
-    return (await apiClient.extractContact(id)).toDomain();
+  Future<ContactRefresh> startRefresh(int id) async {
+    return (await apiClient.startContactRefresh(id)).toDomain();
+  }
+
+  @override
+  Future<ContactRefresh> refreshStatus(int id) async {
+    return (await apiClient.getContactRefresh(id)).toDomain();
   }
 }

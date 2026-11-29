@@ -12,18 +12,27 @@ class TrackResult {
   });
 }
 
-class ExtractResult {
-  final String status;
-  final int contactId;
-  final int eventsExtracted;
-  final bool summaryUpdated;
-  final String? summaryCard;
+/// 從 IG 抓私訊並重寫關係摘要的背景工作。
+class ContactRefresh {
+  final bool running;
 
-  const ExtractResult({
-    required this.status,
-    required this.contactId,
-    required this.eventsExtracted,
-    required this.summaryUpdated,
-    this.summaryCard,
+  /// 目前做到哪一步，後端給的白話文字。
+  final String? step;
+  final int newMessages;
+  final bool summaryUpdated;
+  final String? error;
+
+  /// 從來沒抓過時是 null。
+  final DateTime? finishedAt;
+
+  const ContactRefresh({
+    required this.running,
+    this.step,
+    this.newMessages = 0,
+    this.summaryUpdated = false,
+    this.error,
+    this.finishedAt,
   });
+
+  static const idle = ContactRefresh(running: false);
 }

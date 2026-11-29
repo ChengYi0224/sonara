@@ -60,8 +60,12 @@ abstract class ApiClient {
   @POST('/contacts/track')
   Future<TrackResponseModel> trackContact(@Body() TrackRequestModel request);
 
-  @POST('/contacts/{id}/extract')
-  Future<ExtractResponseModel> extractContact(@Path('id') int id);
+  /// 在背景從 IG 抓新私訊並重寫關係摘要，進度看 [getContactRefresh]。
+  @POST('/contacts/{id}/refresh')
+  Future<ContactRefreshModel> startContactRefresh(@Path('id') int id);
+
+  @GET('/contacts/{id}/refresh')
+  Future<ContactRefreshModel> getContactRefresh(@Path('id') int id);
 
   // ─── Messages ────────────────────────────────────────
   @GET('/contacts/{id}/messages')

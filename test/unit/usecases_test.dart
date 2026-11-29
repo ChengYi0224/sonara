@@ -101,12 +101,9 @@ class FakeContactRepository implements IContactRepository {
       const TrackResult(status: 'success', message: 'ok');
 
   @override
-  Future<ExtractResult> extractContact(int id) async => ExtractResult(
-        status: 'success',
-        contactId: id,
-        eventsExtracted: 0,
-        summaryUpdated: false,
-      );
+  Future<ContactRefresh> startRefresh(int id) async => ContactRefresh.idle;
+  @override
+  Future<ContactRefresh> refreshStatus(int id) async => ContactRefresh.idle;
 }
 
 class FakeMessageRepository implements IMessageRepository {

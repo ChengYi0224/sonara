@@ -88,40 +88,44 @@ class TrackResponseModel {
 }
 
 @JsonSerializable()
-class ExtractResponseModel {
-  final String status;
+class ContactRefreshModel {
+  @JsonKey(defaultValue: false)
+  final bool running;
+  final String? step;
 
-  @JsonKey(name: 'contact_id')
-  final int contactId;
+  @JsonKey(name: 'new_messages', defaultValue: 0)
+  final int newMessages;
 
-  @JsonKey(name: 'events_extracted')
-  final int eventsExtracted;
-
-  @JsonKey(name: 'summary_updated')
+  @JsonKey(name: 'summary_updated', defaultValue: false)
   final bool summaryUpdated;
+  final String? error;
 
-  @JsonKey(name: 'summary_card')
-  final String? summaryCard;
+  @JsonKey(name: 'finished_at')
+  final double? finishedAt;
 
-  const ExtractResponseModel({
-    required this.status,
-    required this.contactId,
-    required this.eventsExtracted,
+  const ContactRefreshModel({
+    required this.running,
+    this.step,
+    required this.newMessages,
     required this.summaryUpdated,
-    this.summaryCard,
+    this.error,
+    this.finishedAt,
   });
 
-  factory ExtractResponseModel.fromJson(Map<String, dynamic> json) =>
-      _$ExtractResponseModelFromJson(json);
+  factory ContactRefreshModel.fromJson(Map<String, dynamic> json) =>
+      _$ContactRefreshModelFromJson(json);
 
-  Map<String, dynamic> toJson() => _$ExtractResponseModelToJson(this);
+  Map<String, dynamic> toJson() => _$ContactRefreshModelToJson(this);
 
-  ExtractResult toDomain() => ExtractResult(
-        status: status,
-        contactId: contactId,
-        eventsExtracted: eventsExtracted,
+  ContactRefresh toDomain() => ContactRefresh(
+        running: running,
+        step: step,
+        newMessages: newMessages,
         summaryUpdated: summaryUpdated,
-        summaryCard: summaryCard,
+        error: error,
+        finishedAt: finishedAt == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch((finishedAt! * 1000).round()),
       );
 }
 
