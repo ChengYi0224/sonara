@@ -108,7 +108,6 @@ class ProfilePage extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.psychology_outlined),
                 title: const Text('AI 記得的你'),
-                subtitle: const Text('每次聊天都會帶給 AI，可以自己修改'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => context.go('/me/memory'),
               ),
@@ -123,11 +122,12 @@ class ProfilePage extends ConsumerWidget {
                 onChanged: (v) =>
                     ref.read(followerDemoModeProvider.notifier).state = v,
               ),
-              ListTile(
-                leading: const Icon(Icons.dns_outlined),
-                title: const Text('API 伺服器'),
-                subtitle: Text(Env.apiBaseUrl),
-              ),
+              if (user.valueOrNull?.isOwner == true)
+                ListTile(
+                  leading: Icon(Icons.dns_outlined, color: context.sonara.subtle),
+                  title: Text('後端網址', style: TextStyle(color: context.sonara.subtle)),
+                  subtitle: Text(Env.apiBaseUrl, style: TextStyle(color: context.sonara.subtle)),
+                ),
               const SizedBox(height: 8),
               ListTile(
                 leading: Icon(Icons.logout_rounded, color: context.sonara.lost),
@@ -310,12 +310,12 @@ class _PushTile extends ConsumerWidget {
     final subtitle = switch (setting) {
       PushSetting.unsupported => 'iPhone 要先把 Sonara 加到主畫面',
       PushSetting.denied => '通知權限被關掉了，要到瀏覽器設定打開',
-      _ => 'Bot 登入需要驗證碼時通知你',
+      _ => null,
     };
     return SwitchListTile(
       secondary: const Icon(Icons.notifications_outlined),
-      title: const Text('通知'),
-      subtitle: Text(subtitle),
+      title: const Text('Bot 登入通知'),
+      subtitle: subtitle == null ? null : Text(subtitle),
       value: setting == PushSetting.on,
       onChanged: setting == PushSetting.on || setting == PushSetting.off
           ? (v) async {

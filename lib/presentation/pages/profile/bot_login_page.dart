@@ -27,12 +27,13 @@ class _BotLoginPageState extends ConsumerState<BotLoginPage> {
     super.dispose();
   }
 
-  Future<void> _run(Future<(bool, String)> Function() action) async {
+  /// [showFailure] 為 false 時，失敗原因交給輸入框下方顯示，不另外跳提示。
+  Future<void> _run(Future<(bool, String)> Function() action, {bool showFailure = true}) async {
     setState(() => _busy = true);
     try {
       final (ok, message) = await action();
       if (!mounted) return;
-      showToast(context, message, error: !ok);
+      if (ok || showFailure) showToast(context, message, error: !ok);
       _code.clear();
       ref.invalidate(botLoginStatusProvider);
     } catch (e) {
@@ -45,7 +46,7 @@ class _BotLoginPageState extends ConsumerState<BotLoginPage> {
   void _submit() {
     if (_code.text.trim().isEmpty || _busy) return;
     final repo = ref.read(botLoginRepositoryProvider);
-    _run(() => repo.submitCode(_code.text));
+    _run(() => repo.submitCode(_code.text), showFailure: false);
   }
 
   @override

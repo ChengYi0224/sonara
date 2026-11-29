@@ -19,6 +19,7 @@ class ContactListPage extends ConsumerWidget {
     final contactsAsync = ref.watch(filteredContactsProvider);
     final filter = ref.watch(contactFilterStatusProvider);
     final total = ref.watch(contactListProvider).valueOrNull?.length;
+    final filtering = filter != null || ref.watch(contactSearchQueryProvider).trim().isNotEmpty;
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
@@ -35,7 +36,7 @@ class ContactListPage extends ConsumerWidget {
               SliverToBoxAdapter(
                 child: PageHeading(
                   title: '聯絡人',
-                  subtitle: total == null ? '整理中…' : '共 $total 位，AI 會記住你們的故事',
+                  subtitle: total == null ? null : '共 $total 位',
                 ),
               ),
               SliverToBoxAdapter(
@@ -59,17 +60,17 @@ class ContactListPage extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Row(
                     children: [
+                      // 都沒選就是全部；再按一次已選的就取消
                       for (final (label, value) in const [
-                        ('全部', null),
                         ('追蹤中', 'tracked'),
                         ('未追蹤', 'untracked'),
                       ]) ...[
-                        ChoiceChip(
+                        FilterChip(
                           label: Text(label),
                           selected: filter == value,
-                          onSelected: (_) => ref
+                          onSelected: (selected) => ref
                               .read(contactFilterStatusProvider.notifier)
-                              .state = value,
+                              .state = selected ? value : null,
                         ),
                         const SizedBox(width: 8),
                       ],
@@ -82,11 +83,20 @@ class ContactListPage extends ConsumerWidget {
                     ? [
                         SliverFillRemaining(
                           hasScrollBody: false,
-                          child: MessageView(
-                            icon: Icons.person_search_rounded,
-                            title: '還沒有符合的聯絡人',
-                            body: '按右下角「追蹤對象」輸入 IG 帳號，\n我們會匯入你們的私訊並開始整理記憶。',
-                          ),
+                          child: filtering
+                              ? const MessageView(
+                                  icon: Icons.person_search_rounded,
+                                  title: '沒有符合的聯絡人',
+                                )
+                              : MessageView(
+                                  icon: Icons.people_outline_rounded,
+                                  title: '還沒有聯絡人',
+                                  action: FilledButton.icon(
+                                    onPressed: () => showTrackContactSheet(context),
+                                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                                    label: const Text('追蹤對象'),
+                                  ),
+                                ),
                         ),
                       ]
                     : [
@@ -191,7 +201,7 @@ class _ContactCard extends StatelessWidget {
                           ? summary!
                           : (contact.relationshipNote?.isNotEmpty == true
                               ? contact.relationshipNote!
-                              : '尚未生成關係摘要'),
+                              : '還沒有關係摘要'),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: context.text.bodyMedium?.copyWith(

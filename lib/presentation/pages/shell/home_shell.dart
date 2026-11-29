@@ -7,8 +7,9 @@ import '../../providers/bot_login_provider.dart';
 
 class HomeShell extends ConsumerWidget {
   final StatefulNavigationShell shell;
+  final String location;
 
-  const HomeShell({super.key, required this.shell});
+  const HomeShell({super.key, required this.shell, this.location = ''});
 
   static const _destinations = [
     NavigationDestination(
@@ -36,7 +37,8 @@ class HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(botLoginStatusProvider).valueOrNull;
-    final alert = status != null && status.needsAttention;
+    // 已經在 Bot 登入頁時不用再提醒
+    final alert = status != null && status.needsAttention && location != '/me/bot-login';
     return Scaffold(
       body: Column(
         children: [
